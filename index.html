@@ -231,6 +231,14 @@
     .st-bot{flex-wrap:nowrap;gap:8px} #stPreset{flex:1;min-width:0}
     .st-play{width:44px;height:44px}
   }
+  .sheet.wide{width:min(560px,100%);max-height:90dvh;overflow:auto}
+  .top-lang{display:flex;flex-direction:column;gap:6px;padding:10px 0;border-top:1px solid var(--line)}
+  .top-lang h4{font-size:15px} .top-lang h4 span{color:var(--muted);font-weight:400;margin-left:6px}
+  .top-row{display:grid;grid-template-columns:1fr auto;gap:10px;align-items:center;padding:8px 10px;border-radius:12px;background:var(--panel2)}
+  .top-row .nt{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .sheet form.top-own{display:flex;flex-direction:row;gap:6px} .top-own .field{padding:8px 12px;font-size:13px}
+  .top-auto{color:var(--text);gap:10px;white-space:normal} .top-auto input{width:18px;height:18px;accent-color:var(--accent)}
+  @media (max-width:820px){#topLbl{display:none}}
 </style>
 </head>
 <body>
@@ -239,6 +247,7 @@
     <div class="logo"><span></span>Groove</div>
     <div class="hbtns">
       <button class="btn" id="acctBtn" hidden title="Sync across devices"><svg viewBox="0 0 24 24"><path d="M19.35 10.04A7.49 7.49 0 0 0 12 4C9.11 4 6.6 5.64 5.35 8.04A5.994 5.994 0 0 0 0 14c0 3.31 2.69 6 6 6h13c2.76 0 5-2.24 5-5 0-2.64-2.05-4.78-4.65-4.96z"/></svg><span id="acctLbl">Sign in to sync</span></button>
+      <button class="btn" id="topBtn" title="Famous English, Hindi and Dhivehi songs"><svg viewBox="0 0 24 24" style="width:16px;height:16px;fill:currentColor;vertical-align:-3px"><path d="M13.5.67s.74 2.65.74 4.8c0 2.06-1.35 3.73-3.41 3.73-2.07 0-3.63-1.67-3.63-3.73l.03-.36C5.21 7.51 4 10.62 4 14c0 4.42 3.58 8 8 8s8-3.58 8-8C20 8.61 17.41 3.8 13.5.67zM11.71 19c-1.78 0-3.22-1.4-3.22-3.14 0-1.62 1.05-2.76 2.81-3.12 1.77-.36 3.6-1.21 4.62-2.58.39 1.29.59 2.65.59 4.04 0 2.65-2.15 4.8-4.8 4.8z"/></svg> <span id="topLbl">Top Hits</span></button>
       <button class="btn" id="studioBtn" title="Make your own beats"><svg viewBox="0 0 24 24" style="width:16px;height:16px;fill:currentColor;vertical-align:-3px"><path d="M3 4h18v16H3zM5 6v12h2.5v-5H6V6zm4 0v7H8.5v5h3v-5H11V6zm4 0v7h-1.5v5h3v-5H16V6zm4 0v7h-1.5v5H19z"/></svg> <span id="studioLbl">Studio</span></button>
       <button class="btn primary" id="addBtn">+ Add files</button>
     </div>
@@ -327,6 +336,16 @@
       <div class="row"><button class="btn primary" id="stDoSave">Save to library</button></div>
       <p class="msg" id="stSaveMsg"></p>
     </div>
+  </div>
+</div>
+<div class="modal" id="topModal" hidden>
+  <div class="card sheet wide" role="dialog" aria-labelledby="topTitle">
+    <button class="x" id="topClose" aria-label="Close">×</button>
+    <h3 id="topTitle">Top Hits</h3>
+    <p class="sub">The most popular English, Hindi and Dhivehi songs, from playlists that update themselves, so new hits show up on their own. They stream through Spotify and YouTube and need internet. Spotify plays full songs when you're logged in to Spotify in this browser; otherwise it plays previews.</p>
+    <div id="topList"></div>
+    <label class="ctl top-auto"><input type="checkbox" id="topAuto"> Add Top Hits to my library automatically</label>
+    <div class="row"><button class="btn primary" id="topAddAll">Add all to library</button></div>
   </div>
 </div>
 <div class="modal" id="authModal" hidden>
@@ -505,6 +524,8 @@ function parseEmbed(u){
   else if(h==='youtube.com'||h==='youtube-nocookie.com')
     id=u.searchParams.get('v')||(u.pathname.match(/^\/(?:shorts|embed|live|v)\/([\w-]{11})/)||[])[1];
   if(id&&/^[\w-]{11}$/.test(id)) return {embed:'yt',vid:id,tall:u.pathname.startsWith('/shorts/')};
+  const ytList=(h==='youtube.com'||h==='youtube-nocookie.com')&&u.searchParams.get('list');
+  if(ytList&&/^[\w-]{10,}$/.test(ytList)) return {embed:'yt',vid:'list:'+ytList,list:ytList,multi:true,canon:'https://www.youtube.com/playlist?list='+ytList};
   if(h==='tiktok.com'||h.endsWith('.tiktok.com')){
     const m=u.pathname.match(/\/(?:video|photo|v|player\/v1|embed\/v2|embed)\/(\d{8,})/);
     if(m) return {embed:'tt',vid:m[1],tall:true};
@@ -536,6 +557,7 @@ async function addEmbed(u,em){
   if(tracks.some(t=>t.embed===em.embed&&t.vid===em.vid)){toast(`That ${what} is already in your library.`);return;}
   showProg(`Getting ${site} info…`,null);
   const canon=em.canon||(em.embed==='yt'?'https://www.youtube.com/watch?v='+em.vid:u.href.split('?')[0]);
+  em.list=em.list||null;
   const enc=encodeURIComponent(canon);
   const info=await getJSON({yt:'https://www.youtube.com/oembed?format=json&url='+enc,tt:'https://www.tiktok.com/oembed?url='+enc,
     sp:'https://open.spotify.com/oembed?url='+enc,sc:'https://soundcloud.com/oembed?format=json&url='+enc,vm:'https://vimeo.com/api/oembed.json?url='+enc}[em.embed]);
@@ -543,7 +565,7 @@ async function addEmbed(u,em){
   let title=(info&&info.title?info.title.replace(/\s+/g,' ').trim().slice(0,140):'')||`${site} ${em.multi?'playlist':what}`;
   let artist=(info&&info.author_name)||site;
   if(em.embed==='sc'&&info&&info.author_name&&title.endsWith(' by '+info.author_name)) title=title.slice(0,-(' by '+info.author_name).length);
-  await addTrack({id:uid(),title,artist,kind:what==='song'?'audio':'video',embed:em.embed,vid:em.vid,tall:!!em.tall,multi:!!em.multi,link:canon,
+  await addTrack({id:uid(),title,artist,kind:what==='song'?'audio':'video',embed:em.embed,vid:em.vid,list:em.list,tall:!!em.tall,multi:!!em.multi,link:canon,
     added:Date.now(),duration:0,untitled:!(info&&info.title)},true);
   const extra=em.embed==='sp'?' Full songs play when you\'re logged in to Spotify in this browser; otherwise Spotify plays a short preview.':'';
   toast(`Added "${title}". It plays in ${site}'s own player, so it needs internet and can't be saved to your device.${extra}`,false,em.embed==='sp'?9000:6500);
@@ -668,23 +690,25 @@ async function ytLoad(t){
   if(tracks[cur]!==t||engine!=='yt') return;
   if(!yt){
     await new Promise(res=>{
-      yt=new YT.Player('ytHost',{width:'100%',height:'100%',videoId:t.vid,
-        playerVars:{autoplay:1,playsinline:1,rel:0},
+      yt=new YT.Player('ytHost',{width:'100%',height:'100%',...(t.list?{}:{videoId:t.vid}),
+        playerVars:{autoplay:1,playsinline:1,rel:0,...(t.list?{listType:'playlist',list:t.list}:{})},
         events:{
           onReady:e=>{e.target.setVolume(Math.round(vA.volume*100)); if(vA.volume===0)e.target.mute(); e.target.playVideo(); res();},
           onStateChange:e=>{ if(engine!=='yt') return;
             if(e.data===1){uiPlaying(true);ytTitle();} else if(e.data===2) uiPlaying(false);
-            else if(e.data===0){uiPlaying(false);uiEnded();} },
+            else if(e.data===0){ const tr=tracks[cur];
+              if(tr&&tr.list){ try{ const pl=yt.getPlaylist()||[]; if(yt.getPlaylistIndex()<pl.length-1) return; }catch(x){} }  // YouTube moves on inside its playlist
+              uiPlaying(false);uiEnded(); } },
           onError:e=>{ if(engine==='yt') toast(YT_ERR[e.data]||'YouTube couldn\'t play this video.',true,7000); }
         }});
     });
-  } else yt.loadVideoById(t.vid);
+  } else if(t.list) yt.loadPlaylist({list:t.list,listType:'playlist'}); else yt.loadVideoById(t.vid);
   $('ytHost').classList.add('active');
   clearInterval(ytTimer);
   ytTimer=setInterval(()=>{ if(engine==='yt'&&yt&&yt.getCurrentTime) uiTime(yt.getCurrentTime(),yt.getDuration()); },250);
 }
 function ytTitle(){   // fill in the real title if we couldn't fetch it when the link was added
-  const t=tracks[cur]; if(!t||!t.untitled||!yt.getVideoData) return;
+  const t=tracks[cur]; if(!t||!t.untitled||t.list||!yt.getVideoData) return;
   const d=yt.getVideoData(); if(d&&d.title){t.title=d.title;if(d.author)t.artist=d.author;t.untitled=false;updateNow();render();saveTrack(t);if(t.synced)push(t);}
 }
 
@@ -898,7 +922,7 @@ function render(){
   if(!shown.length){ul.innerHTML='<li class="empty">'+(tracks.length?'No matches':'Your library is empty. Add files or paste a link.')+'</li>';return;}
   shown.forEach(([t,i])=>{
     const li=document.createElement('li'); li.className='item'+(i===cur?' active':'');
-    const tags=(t.kind==='video'?'<span class="tag">VIDEO</span>':'')+(t.path&&!t.blob?'<span class="tag" title="Saved in your account. Downloads when you play it.">CLOUD</span>':'')+(t.localOnly?'<span class="tag" title="Too big to sync">THIS DEVICE</span>':'')+(t.embed?`<span class="tag">${EMBED_NAMES[t.embed].toUpperCase()}</span>`:t.link?'<span class="tag">ONLINE</span>':'')+(t.multi?'<span class="tag">PLAYLIST</span>':'');
+    const tags=(t.kind==='video'?'<span class="tag">VIDEO</span>':'')+(t.path&&!t.blob?'<span class="tag" title="Saved in your account. Downloads when you play it.">CLOUD</span>':'')+(t.localOnly?'<span class="tag" title="Too big to sync">THIS DEVICE</span>':'')+(t.embed?`<span class="tag">${EMBED_NAMES[t.embed].toUpperCase()}</span>`:t.link?'<span class="tag">ONLINE</span>':'')+(t.multi?'<span class="tag">PLAYLIST</span>':'')+(t.top?'<span class="tag" style="color:#ff9bb0">TOP HITS</span>':'');
     li.innerHTML=`<span class="num">${i===cur?'<span class="bars"><i></i><i></i><i></i></span>':i+1}</span>
       <div style="min-width:0"><div class="t"></div><div class="a">${tags}<span class="an"></span></div></div>
       <span class="dur">${t.duration?fmt(t.duration):''}</span>
@@ -925,12 +949,13 @@ function removeTrack(i,remote=true){
     $('cur').textContent=$('dur').textContent='0:00';$('seek').value=0;setFill($('seek'));document.title='Groove — Music Player';}
   else if(i<cur) cur--;
   if(t.url&&t.blob) URL.revokeObjectURL(t.url);
-  tracks.splice(i,1); if(!t.demo) dbDel(t.id); if(remote&&!t.demo) remoteDelete(t); rebuildOrder(); render();
+  tracks.splice(i,1); if(!t.demo) dbDel(t.id); if(remote&&!t.demo) remoteDelete(t);
+  if(remote&&t.top){ const d=lsGet('groove-top-dismissed',[]); d.push(t.embed+':'+t.vid); lsSet('groove-top-dismissed',d); } rebuildOrder(); render();
 }
 $('search').oninput=render;
 
 document.addEventListener('keydown',e=>{
-  if(!$('studio').hidden||!$('authModal').hidden) return;
+  if(!$('studio').hidden||!$('authModal').hidden||!$('topModal').hidden) return;
   if(e.target.tagName==='INPUT'&&e.target.type!=='range') return;
   const k=e.key.toLowerCase();
   if(e.code==='Space'){e.preventDefault();togglePlay();}
@@ -1286,6 +1311,79 @@ $('stDoSave').onclick=async()=>{
   finally{ btn.disabled=false; }
 };
 
+/* ---------- Top Hits: famous English, Hindi & Dhivehi songs from self-updating playlists ---------- */
+const TOP_LANGS=[
+  {id:'en',name:'English',native:'',sources:[
+    {name:'Top 50 – Global',note:'The most played songs in the world, updated daily',url:'https://open.spotify.com/playlist/37i9dQZEVXbMDoHDwVN2tF'},
+    {name:'Today\'s Top Hits',note:'Spotify\'s biggest pop hits, updated weekly',url:'https://open.spotify.com/playlist/37i9dQZF1DXcBWIGoYBM5M'}]},
+  {id:'hi',name:'Hindi',native:'हिन्दी',sources:[
+    {name:'Top 50 – India',note:'The most played songs in India, mostly Hindi, updated daily',url:'https://open.spotify.com/playlist/37i9dQZEVXbLZ52XmnySJg'}]},
+  {id:'dv',name:'Dhivehi',native:'ދިވެހި',sources:[
+    {name:'Dhivehi Songs',note:'124 Maldivian songs on YouTube',url:'https://www.youtube.com/playlist?list=PLC3jGHcn7eGxWxttH6dn3KSndMqfehSmV'}]},
+];
+const lsGet=(k,d)=>{try{const v=localStorage.getItem(k);return v?JSON.parse(v):d;}catch(e){return d;}};
+const lsSet=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v));}catch(e){}};
+const embedKey=em=>em&&em.embed?em.embed+':'+em.vid:null;
+function topSources(lang){ return [...lang.sources,...(lsGet('groove-top-custom',{})[lang.id]||[])]; }
+function sourceEm(src){ try{return parseEmbed(new URL(src.url));}catch(e){return null;} }
+const inLibrary=em=>tracks.find(t=>t.embed===em.embed&&t.vid===em.vid);
+async function addTop(lang,src,{quiet=false,play=false}={}){
+  const em=sourceEm(src); if(!em||!em.embed) return null;
+  let t=inLibrary(em); if(t) return t;
+  const d=lsGet('groove-top-dismissed',[]); const k=embedKey(em);
+  if(d.includes(k)) lsSet('groove-top-dismissed',d.filter(x=>x!==k));
+  t={id:uid(),title:src.name,artist:`${EMBED_NAMES[em.embed]} · ${lang.name}`,kind:em.embed==='sp'||em.embed==='sc'?'audio':'video',
+    embed:em.embed,vid:em.vid,list:em.list||null,multi:!!em.multi,tall:false,link:em.canon||src.url,added:Date.now(),duration:0,top:lang.id};
+  await addTrack(t,play);
+  if(!quiet) toast(`Added "${src.name}" (${lang.name}) to your library.`,false,3000);
+  return t;
+}
+function renderTop(){
+  const box=$('topList'); box.innerHTML='';
+  TOP_LANGS.forEach(lang=>{
+    const sec=document.createElement('div'); sec.className='top-lang';
+    sec.innerHTML=`<h4>${lang.name}${lang.native?` <span>${lang.native}</span>`:''}</h4>`;
+    topSources(lang).forEach(src=>{
+      const em=sourceEm(src), t=em&&inLibrary(em), row=document.createElement('div'); row.className='top-row';
+      row.innerHTML=`<div style="min-width:0"><div class="t"></div><div class="a"><span class="tag">${em?EMBED_NAMES[em.embed].toUpperCase():''}</span><span class="nt"></span></div></div>
+        <button class="btn sm ${t?'':'primary'}">${t?'Play':'Add'}</button>`;
+      row.querySelector('.t').textContent=src.name; row.querySelector('.nt').textContent=src.note||'Your playlist';
+      row.querySelector('button').onclick=async()=>{ const tt=inLibrary(em)||await addTop(lang,src);
+        if(inLibrary(em)&&t){ $('topModal').hidden=true; playIndex(tracks.indexOf(tt)); } renderTop(); };
+      sec.appendChild(row);
+    });
+    const f=document.createElement('form'); f.className='top-own';
+    f.innerHTML=`<input class="field" type="url" placeholder="Add your own ${lang.name} playlist link…"><button class="btn sm" type="submit">Add</button>`;
+    f.onsubmit=async e=>{ e.preventDefault(); const v=f.querySelector('input').value.trim(); let em=null;
+      try{ em=parseEmbed(new URL(v.replace(/^spotify:(\w+):(\w+)$/,'https://open.spotify.com/$1/$2'))); }catch(x){}
+      if(!em||!em.embed){ toast('Paste a Spotify, YouTube or SoundCloud playlist (or song) link.',true); return; }
+      const c=lsGet('groove-top-custom',{}); const info=await getJSON({sp:'https://open.spotify.com/oembed?url=',yt:'https://www.youtube.com/oembed?format=json&url=',
+        sc:'https://soundcloud.com/oembed?format=json&url=',tt:'https://www.tiktok.com/oembed?url=',vm:'https://vimeo.com/api/oembed.json?url='}[em.embed]+encodeURIComponent(em.canon||v));
+      const src={name:(info&&info.title)||`My ${lang.name} playlist`,note:'Your playlist',url:em.canon||v};
+      c[lang.id]=[...(c[lang.id]||[]),src]; lsSet('groove-top-custom',c); await addTop(lang,src); renderTop(); };
+    sec.appendChild(f); box.appendChild(sec);
+  });
+  $('topAuto').checked=lsGet('groove-top-auto',true);
+}
+async function autoTopHits(){
+  if(!lsGet('groove-top-auto',true)) return;
+  const d=lsGet('groove-top-dismissed',[]), first=!lsGet('groove-top-seen',false); let n=0;
+  for(const lang of TOP_LANGS) for(const src of topSources(lang)){
+    const em=sourceEm(src); if(!em||!em.embed||inLibrary(em)||d.includes(embedKey(em))) continue;
+    await addTop(lang,src,{quiet:true}); n++;
+  }
+  lsSet('groove-top-seen',true);
+  if(n&&first) toast('Added Top Hits: the most popular English, Hindi and Dhivehi songs. They update on their own.',false,6000);
+  else if(n) toast(`Added ${n} new Top Hits playlist${n===1?'':'s'}.`,false,3000);
+}
+$('topBtn').onclick=()=>{ renderTop(); $('topModal').hidden=false; };
+$('topClose').onclick=()=>{ $('topModal').hidden=true; };
+$('topModal').onclick=e=>{ if(e.target===$('topModal')) $('topModal').hidden=true; };
+$('topAuto').onchange=e=>{ lsSet('groove-top-auto',e.target.checked); if(e.target.checked) autoTopHits().then(renderTop); };
+$('topAddAll').onclick=async()=>{ let n=0;
+  for(const lang of TOP_LANGS) for(const src of topSources(lang)){ const em=sourceEm(src); if(em&&em.embed&&!inLibrary(em)){ await addTop(lang,src,{quiet:true}); n++; } }
+  renderTop(); toast(n?`Added ${n} Top Hits playlist${n===1?'':'s'} to your library.`:'All Top Hits are already in your library.',false,3000); };
+
 /* ---------- Cloud sync (Supabase): same library on every device ---------- */
 const SUPABASE_URL = '';   // filled in once the project exists
 const SUPABASE_KEY = '';   // publishable key (safe to be public; data is protected per user)
@@ -1442,6 +1540,7 @@ function initSync(){
   if(!tracks.length) demos.forEach((d,i)=>tracks.push({id:'demo'+i,title:d.title,artist:'Groove Demo',kind:'audio',added:0,demo:d.cfg,duration:0}));
   rebuildOrder(); render();
   initSync();
+  autoTopHits();
   if(saved.length) toast(`Welcome back. ${saved.length} item${saved.length===1?'':'s'} loaded from your library.`,false,3000);
 })();
 </script>

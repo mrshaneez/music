@@ -3,8 +3,9 @@
 A music player that runs in the browser as a single HTML file. It has no dependencies and no build step.
 
 ## Features
+- **Top Hits:** one tap (or automatically on first open) fills your library with the most popular **English, Hindi and Dhivehi** songs: Spotify's Top 50 – Global, Today's Top Hits and Top 50 – India, plus a YouTube playlist of Dhivehi songs. These playlists update themselves, so new hits show up on their own. You can add your own playlist for any language, and removed playlists stay removed.
 - **Studio (beat maker):** make your own beats with drums, bass and melody on a step grid. You can set the tempo, swing, key and scale, choose sounds, start from a style (Hip-hop, House, Lo-fi, Pop, Trap) or press *Surprise me*, then save the beat as a song in your library. Songs you make can be reopened in the Studio with the pencil button.
-- **YouTube, Spotify, SoundCloud, TikTok & Vimeo:** paste a song, video, album or playlist link and it joins your library. It plays in that site's official embedded player and works with play/pause, next, shuffle and repeat. Spotify plays full songs when you're logged in to Spotify in the same browser, and a short preview otherwise.
+- **YouTube, Spotify, SoundCloud, TikTok & Vimeo:** paste a song, video, album or playlist link (YouTube playlists too) and it joins your library. It plays in that site's official embedded player and works with play/pause, next, shuffle and repeat. Spotify plays full songs when you're logged in to Spotify in the same browser, and a short preview otherwise.
 - **Add from a link:** paste a direct link to an audio or video file and Groove downloads it into your library. If the site doesn't allow downloads, the file is added for online play instead.
 - **Audio and video:** plays MP3, M4A, WAV, OGG, FLAC, MP4, WebM, MOV and more. Videos play in the player, with a fullscreen button.
 - **Saved library:** everything you add is kept in your browser, so it's still there next time.
