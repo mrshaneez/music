@@ -38,6 +38,10 @@
   .art video{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;background:#000;display:none}
   .art.isvideo video.active{display:block}
   .art.isvideo canvas,.art.isvideo .disc{display:none}
+  .art .emb{position:absolute;inset:0;display:none;background:#000}
+  .art.isvideo .emb.active{display:block}
+  .art .emb iframe,.art #vmHost,.art #spHost{width:100%;height:100%;border:0;display:block}
+  .art #spWrap{background:#121212}
   .art #ytHost,.art #ttFrame{position:absolute;inset:0;width:100%;height:100%;border:0;display:none;background:#000}
   .art.isvideo #ytHost.active,.art.isvideo #ttFrame.active{display:block}
   .art.isvideo.tall{aspect-ratio:9/16;height:min(72vh,680px);width:auto;max-width:100%;align-self:center}
@@ -248,6 +252,9 @@
       <video id="vB" playsinline></video>
       <div id="ytHost"></div>
       <iframe id="ttFrame" allow="autoplay; fullscreen; encrypted-media" title="TikTok player"></iframe>
+      <div class="emb" id="spWrap"><div id="spHost"></div></div>
+      <div class="emb" id="scWrap"><iframe id="scFrame" allow="autoplay" title="SoundCloud player"></iframe></div>
+      <div class="emb" id="vmWrap"><div id="vmHost"></div></div>
       <button class="fs" id="fsBtn" title="Fullscreen (F)"><svg viewBox="0 0 24 24"><path d="M7 14H5v5h5v-2H7v-3zm-2-4h2V7h3V5H5v5zm12 7h-3v2h5v-5h-2v3zM14 5v2h3v3h2V5h-5z"/></svg></button>
     </div>
     <div class="meta"><h2 id="title">Nothing playing</h2><p id="artist">Add songs, paste a YouTube, TikTok or file link, or pick a demo</p></div>
@@ -271,7 +278,7 @@
   <section class="card lib">
     <div class="lib-head"><h3>Library</h3><span class="count" id="count"></span></div>
     <form class="linkrow" id="linkForm">
-      <input class="field" id="linkInput" type="url" placeholder="Paste a YouTube, TikTok or audio/video file link…" autocomplete="off">
+      <input class="field" id="linkInput" type="url" placeholder="Paste a YouTube, Spotify, SoundCloud, TikTok or file link…" autocomplete="off">
       <button class="btn primary" id="linkBtn" type="submit">Add</button>
     </form>
     <div class="prog" id="prog"><span id="progText">Downloading…</span><div class="bar" id="progBar"><i id="progFill"></i></div></div>
@@ -475,7 +482,7 @@ document.addEventListener('drop',e=>{e.preventDefault();drop.classList.remove('o
   else{const u=e.dataTransfer.getData('text/uri-list')||e.dataTransfer.getData('text/plain');if(u)addLink(u);}});
 
 /* ---------- Adding from a link ---------- */
-const PAGE_SITES=/(^|\.)(youtube\.com|youtu\.be|music\.youtube\.com|spotify\.com|soundcloud\.com|music\.apple\.com|deezer\.com|tidal\.com|instagram\.com|tiktok\.com|facebook\.com|fb\.watch|x\.com|twitter\.com|vimeo\.com|jiosaavn\.com|gaana\.com|wynk\.in|anghami\.com|audiomack\.com)$/i;
+const PAGE_SITES=/(^|\.)(youtube\.com|youtu\.be|music\.youtube\.com|spotify\.com|soundcloud\.com|music\.apple\.com|deezer\.com|tidal\.com|instagram\.com|tiktok\.com|facebook\.com|fb\.watch|x\.com|twitter\.com|vimeo\.com|amazon\.[a-z.]+|jiosaavn\.com|gaana\.com|wynk\.in|anghami\.com|audiomack\.com)$/i;
 
 async function fetchWithProgress(url){
   const r=await fetch(url,{mode:'cors'});
@@ -501,7 +508,22 @@ function parseEmbed(u){
   if(h==='tiktok.com'||h.endsWith('.tiktok.com')){
     const m=u.pathname.match(/\/(?:video|photo|v|player\/v1|embed\/v2|embed)\/(\d{8,})/);
     if(m) return {embed:'tt',vid:m[1],tall:true};
-    if(/^(vm|vt)\./i.test(u.hostname)||u.pathname.startsWith('/t/')) return {short:true};
+    if(/^(vm|vt)\./i.test(u.hostname)||u.pathname.startsWith('/t/')) return {short:'TikTok'};
+  }
+  if(h==='open.spotify.com'||h==='play.spotify.com'){
+    const m=u.pathname.match(/^\/(?:intl-[a-z-]+\/)?(?:embed\/)?(track|album|playlist|episode|show|artist)\/([A-Za-z0-9]{22})/);
+    if(m) return {embed:'sp',vid:`spotify:${m[1]}:${m[2]}`,multi:m[1]!=='track'&&m[1]!=='episode',canon:`https://open.spotify.com/${m[1]}/${m[2]}`};
+  }
+  if(h==='spotify.link'||h==='spoti.fi'||h==='spotify.app.link') return {short:'Spotify'};
+  if(h==='soundcloud.com'){
+    const p=u.pathname.split('/').filter(Boolean);
+    if(p.length>=2&&!/^(discover|search|you|stream|upload|charts|pages|settings|messages|notifications|people|tags|terms-of-use)$/i.test(p[0])&&!/^(likes|followers|following|reposts|tracks|albums|popular-tracks|comments)$/i.test(p[1]))
+      return {embed:'sc',vid:'https://soundcloud.com/'+p.join('/'),multi:p[1]==='sets',canon:'https://soundcloud.com/'+p.join('/')};
+  }
+  if(h==='on.soundcloud.com') return {short:'SoundCloud'};
+  if(h==='vimeo.com'||h==='player.vimeo.com'){
+    const m=u.pathname.match(/(?:^|\/)(\d{6,})(?:\/|$)/);
+    if(m) return {embed:'vm',vid:m[1],canon:'https://vimeo.com/'+m[1]};
   }
   return null;
 }
@@ -510,31 +532,35 @@ async function getJSON(url){
     const r=await fetch(url,{signal:c.signal});clearTimeout(to);return r.ok?await r.json():null;}catch(e){return null;}
 }
 async function addEmbed(u,em){
-  const site=em.embed==='yt'?'YouTube':'TikTok';
-  if(tracks.some(t=>t.embed===em.embed&&t.vid===em.vid)){toast('That video is already in your library.');return;}
-  showProg(`Getting ${site} video info…`,null);
-  const canon=em.embed==='yt'?'https://www.youtube.com/watch?v='+em.vid:u.href.split('?')[0];
-  const info=await getJSON(em.embed==='yt'
-    ?'https://www.youtube.com/oembed?format=json&url='+encodeURIComponent(canon)
-    :'https://www.tiktok.com/oembed?url='+encodeURIComponent(canon));
+  const site=EMBED_NAMES[em.embed], what=em.embed==='sp'||em.embed==='sc'?'song':'video';
+  if(tracks.some(t=>t.embed===em.embed&&t.vid===em.vid)){toast(`That ${what} is already in your library.`);return;}
+  showProg(`Getting ${site} info…`,null);
+  const canon=em.canon||(em.embed==='yt'?'https://www.youtube.com/watch?v='+em.vid:u.href.split('?')[0]);
+  const enc=encodeURIComponent(canon);
+  const info=await getJSON({yt:'https://www.youtube.com/oembed?format=json&url='+enc,tt:'https://www.tiktok.com/oembed?url='+enc,
+    sp:'https://open.spotify.com/oembed?url='+enc,sc:'https://soundcloud.com/oembed?format=json&url='+enc,vm:'https://vimeo.com/api/oembed.json?url='+enc}[em.embed]);
   hideProg();
-  const title=(info&&info.title?info.title.replace(/\s+/g,' ').trim().slice(0,140):'')||site+' video';
-  const artist=(info&&info.author_name)||site;
-  await addTrack({id:uid(),title,artist,kind:'video',embed:em.embed,vid:em.vid,tall:em.tall,link:canon,
+  let title=(info&&info.title?info.title.replace(/\s+/g,' ').trim().slice(0,140):'')||`${site} ${em.multi?'playlist':what}`;
+  let artist=(info&&info.author_name)||site;
+  if(em.embed==='sc'&&info&&info.author_name&&title.endsWith(' by '+info.author_name)) title=title.slice(0,-(' by '+info.author_name).length);
+  await addTrack({id:uid(),title,artist,kind:what==='song'?'audio':'video',embed:em.embed,vid:em.vid,tall:!!em.tall,multi:!!em.multi,link:canon,
     added:Date.now(),duration:0,untitled:!(info&&info.title)},true);
-  toast(`Added "${title}". ${site} videos play in ${site}'s own player, so they need internet and can't be saved to your device.`,false,6500);
+  const extra=em.embed==='sp'?' Full songs play when you\'re logged in to Spotify in this browser; otherwise Spotify plays a short preview.':'';
+  toast(`Added "${title}". It plays in ${site}'s own player, so it needs internet and can't be saved to your device.${extra}`,false,em.embed==='sp'?9000:6500);
   $('linkInput').value='';
 }
 
 let busy=false;
 async function addLink(raw){
+  const spu=raw.trim().match(/^spotify:(track|album|playlist|episode|show|artist):([A-Za-z0-9]{22})$/);
+  if(spu) raw=`https://open.spotify.com/${spu[1]}/${spu[2]}`;
   let u; try{u=new URL(raw.trim());}catch(e){toast('That doesn\'t look like a link. Paste the full address, starting with https://',true);return;}
   if(!/^https?:$/.test(u.protocol)){toast('Only http and https links are supported.',true);return;}
   const em=parseEmbed(u);
-  if(em&&em.short){toast('TikTok short links can\'t be read here. Open the link in your browser, then copy the full address from the address bar. It contains /video/ followed by a long number.',true,9000);return;}
+  if(em&&em.short){toast(`${em.short} short links can't be read here. Open the link in your browser or the ${em.short} app, then copy the full link (use Share → Copy link, or the address bar).`,true,9000);return;}
   if(em){addEmbed(u,em);return;}
   if(PAGE_SITES.test(u.hostname)){
-    toast(`That ${u.hostname.replace(/^(www|m)\./,'')} link can't be added. Groove works with YouTube videos, TikTok videos, and direct links to audio or video files (for example ones ending in .mp3 or .mp4).`,true,8000);return;}
+    toast(`That ${u.hostname.replace(/^(www|m)\./,'')} link can't be played. Groove works with YouTube, Spotify, SoundCloud, TikTok and Vimeo links (songs, videos, albums and playlists) and with direct links to audio or video files. ${/apple|deezer|tidal|jiosaavn|gaana|wynk|anghami|amazon/i.test(u.hostname)?'This service doesn\'t let other apps play its music.':'For other sites, use a link to the song itself, not a profile or home page.'}`,true,9000);return;}
   if(busy){toast('Still adding the last link. Please wait a moment.');return;}
   busy=true; $('linkBtn').disabled=true;
   const seg=decodeURIComponent(u.pathname.split('/').filter(Boolean).pop()||u.hostname);
@@ -602,7 +628,7 @@ function uiPlaying(p){
 function uiTime(t,d){
   st.time=t||0; if(d&&isFinite(d)) st.dur=d;
   const tr=tracks[cur];
-  if(tr&&!tr.duration&&st.dur){tr.duration=st.dur;render();if(!tr.demo&&!tr.blob)saveTrack(tr);}
+  if(tr&&!tr.duration&&st.dur&&!tr.multi){tr.duration=st.dur;render();if(!tr.demo&&!tr.blob)saveTrack(tr);}
   if(seeking||!st.dur) return;
   const s=$('seek'); s.value=st.time/st.dur*1000; setFill(s);
   $('cur').textContent=fmt(st.time); $('dur').textContent=fmt(st.dur);
@@ -679,11 +705,99 @@ addEventListener('message',e=>{
   else if(d.type==='onCurrentTime'&&d.value) uiTime(d.value.currentTime,d.value.duration);
 });
 
+/* Spotify, SoundCloud & Vimeo: official embedded players with control APIs */
+function loadScriptOnce(src,ready){
+  return new Promise((res,rej)=>{ if(ready()) return res();
+    const s=document.createElement('script'); s.src=src; s.async=true;
+    s.onload=()=>{ const t0=Date.now(); (function wait(){ if(ready()) res(); else if(Date.now()-t0>8000) rej(new Error('api')); else setTimeout(wait,50); })(); };
+    s.onerror=()=>rej(new Error('net')); document.head.appendChild(s); });
+}
+function fillTitle(t,title,artist){
+  if(!t||!t.untitled||!title) return;
+  t.title=String(title).replace(/\s+/g,' ').trim().slice(0,140); if(artist) t.artist=artist; t.untitled=false;
+  updateNow(); render(); saveTrack(t); if(t.synced) push(t);
+}
+/* Spotify */
+let spApiP=null, spCtl=null, spEnd={};
+function loadSpotify(){
+  if(spApiP) return spApiP;
+  spApiP=new Promise((res,rej)=>{
+    if(window.__spApi) return res(window.__spApi);
+    window.onSpotifyIframeApiReady=api=>{window.__spApi=api;res(api);};
+    const s=document.createElement('script'); s.src='https://open.spotify.com/embed/iframe-api/v1'; s.async=true;
+    s.onerror=()=>{spApiP=null;rej(new Error('net'));}; document.body.appendChild(s);
+    setTimeout(()=>{ if(!window.__spApi){spApiP=null;rej(new Error('timeout'));} },15000);
+  });
+  return spApiP;
+}
+async function spLoad(t){
+  const api=await loadSpotify(); if(tracks[cur]!==t||engine!=='sp') return;
+  spEnd={started:false,done:false,last:0};
+  $('spWrap').classList.add('active');
+  if(!spCtl){
+    await new Promise(res=>{ setTimeout(res,8000);
+      api.createController($('spHost'),{uri:t.vid,width:'100%',height:'100%'},c=>{ spCtl=c;
+        c.addListener('ready',()=>res());
+        c.addListener('playback_update',e=>{ if(engine!=='sp'||!e||!e.data) return; const d=e.data;
+          uiPlaying(!d.isPaused); if(d.duration) uiTime(d.position/1000,d.duration/1000);
+          if(!d.isPaused&&d.position>0) spEnd.started=true;
+          if(spEnd.started&&!spEnd.done&&d.isPaused&&d.duration>0&&(d.position>=d.duration-1200||(spEnd.last>=d.duration-2500&&d.position===0))){spEnd.done=true;uiEnded();}
+          spEnd.last=d.position; });
+      }); });
+  } else { try{ await spCtl.loadUri(t.vid); }catch(e){} }
+  if(engine==='sp'&&tracks[cur]===t) try{ spCtl.play(); }catch(e){}
+}
+/* SoundCloud */
+let scApiP=null, scW=null, scDur=0;
+const scF=$('scFrame');
+const SC_OPTS={auto_play:true,visual:true,show_comments:false,hide_related:true,show_teaser:false};
+function scInfo(){ if(!scW) return; scW.getDuration(d=>{scDur=(d||0)/1000;});
+  scW.getCurrentSound(s=>{ if(s) fillTitle(tracks[cur],s.title,s.user&&s.user.username); }); }
+async function scLoad(t){
+  await (scApiP=scApiP||loadScriptOnce('https://w.soundcloud.com/player/api.js',()=>window.SC&&SC.Widget).catch(e=>{scApiP=null;throw e;}));
+  if(tracks[cur]!==t||engine!=='sc') return;
+  $('scWrap').classList.add('active'); scDur=0;
+  if(!scW){
+    scF.src='https://w.soundcloud.com/player/?url='+encodeURIComponent(t.vid)+'&'+new URLSearchParams(SC_OPTS);
+    scW=SC.Widget(scF); const E=SC.Widget.Events;
+    scW.bind(E.READY,()=>{ if(engine!=='sc') return; scW.setVolume(Math.round(vA.volume*100)); scW.play(); scInfo(); });
+    scW.bind(E.PLAY,()=>{ if(engine==='sc'){uiPlaying(true);scInfo();} });
+    scW.bind(E.PAUSE,()=>{ if(engine==='sc') uiPlaying(false); });
+    scW.bind(E.FINISH,()=>{ if(engine==='sc'){uiPlaying(false);uiEnded();} });
+    scW.bind(E.PLAY_PROGRESS,e=>{ if(engine==='sc') uiTime(e.currentPosition/1000,scDur); });
+    scW.bind(E.ERROR,()=>{ if(engine==='sc') toast('SoundCloud couldn\'t play this. It may be private or removed.',true); });
+  } else scW.load(t.vid,{...SC_OPTS,callback:()=>{ if(engine!=='sc') return; scW.setVolume(Math.round(vA.volume*100)); scW.play(); scInfo(); }});
+}
+/* Vimeo */
+let vmApiP=null, vmP=null;
+async function vmLoad(t){
+  await (vmApiP=vmApiP||loadScriptOnce('https://player.vimeo.com/api/player.js',()=>window.Vimeo&&Vimeo.Player).catch(e=>{vmApiP=null;throw e;}));
+  if(tracks[cur]!==t||engine!=='vm') return;
+  $('vmWrap').classList.add('active');
+  const after=()=>{ if(engine!=='vm'||tracks[cur]!==t) return; vmP.setVolume(vA.volume).catch(()=>{}); vmP.play().catch(()=>{});
+    vmP.getVideoTitle().then(x=>fillTitle(t,x)).catch(()=>{}); };
+  if(!vmP){
+    vmP=new Vimeo.Player('vmHost',{id:+t.vid,autoplay:true,width:640});
+    vmP.on('play',()=>{ if(engine==='vm') uiPlaying(true); }); vmP.on('pause',()=>{ if(engine==='vm') uiPlaying(false); });
+    vmP.on('ended',()=>{ if(engine==='vm'){uiPlaying(false);uiEnded();} });
+    vmP.on('timeupdate',d=>{ if(engine==='vm') uiTime(d.seconds,d.duration); });
+    vmP.on('error',()=>{ if(engine==='vm') toast('Vimeo couldn\'t play this video. It may be private.',true); });
+    vmP.ready().then(after).catch(()=>{});
+  } else vmP.loadVideo(+t.vid).then(after).catch(()=>{ if(engine==='vm') toast('Vimeo couldn\'t play this video. It may be private.',true); });
+}
+const EMBED_NAMES={yt:'YouTube',tt:'TikTok',sp:'Spotify',sc:'SoundCloud',vm:'Vimeo'};
+
 /* one set of controls for every engine */
-function doPlay(){ if(engine==='media') media.play().catch(()=>{}); else if(engine==='yt') yt&&yt.playVideo&&yt.playVideo(); else ttSend('play'); }
-function doPause(){ if(engine==='media') media.pause(); else if(engine==='yt') yt&&yt.pauseVideo&&yt.pauseVideo(); else ttSend('pause'); }
-function seekTo(t){
-  if(engine==='media') media.currentTime=t; else if(engine==='yt') yt&&yt.seekTo&&yt.seekTo(t,true); else ttSend('seekTo',t);
+const safe=f=>{try{const r=f();if(r&&r.catch)r.catch(()=>{});}catch(e){}};
+function doPlay(){ const e=engine;
+  if(e==='media') media.play().catch(()=>{}); else if(e==='yt') safe(()=>yt.playVideo()); else if(e==='tt') ttSend('play');
+  else if(e==='sp') safe(()=>spCtl.resume()); else if(e==='sc') safe(()=>scW.play()); else if(e==='vm') safe(()=>vmP.play()); }
+function doPause(){ const e=engine;
+  if(e==='media') media.pause(); else if(e==='yt') safe(()=>yt.pauseVideo()); else if(e==='tt') ttSend('pause');
+  else if(e==='sp') safe(()=>spCtl.pause()); else if(e==='sc') safe(()=>scW.pause()); else if(e==='vm') safe(()=>vmP.pause()); }
+function seekTo(t){ const e=engine;
+  if(e==='media') media.currentTime=t; else if(e==='yt') safe(()=>yt.seekTo(t,true)); else if(e==='tt') ttSend('seekTo',t);
+  else if(e==='sp') safe(()=>spCtl.seek(t)); else if(e==='sc') safe(()=>scW.seekTo(t*1000)); else if(e==='vm') safe(()=>vmP.setCurrentTime(t));
   uiTime(t,st.dur);
 }
 function stopAll(){
@@ -693,6 +807,8 @@ function stopAll(){
   $('ytHost').classList.remove('active'); clearInterval(ytTimer);
   if(ttF.getAttribute('src')&&ttF.getAttribute('src')!=='about:blank') ttF.src='about:blank';
   ttF.classList.remove('active');
+  if(spCtl) safe(()=>spCtl.pause()); if(scW) safe(()=>scW.pause()); if(vmP) safe(()=>vmP.pause());
+  document.querySelectorAll('.art .emb').forEach(x=>x.classList.remove('active'));
   uiPlaying(false); st.time=0; st.dur=0; engine=was;
 }
 async function playIndex(i){
@@ -702,10 +818,13 @@ async function playIndex(i){
   cur=i; const t=tracks[i];
   st.dur=t.duration||0; $('seek').value=0; setFill($('seek'));
   $('cur').textContent='0:00'; $('dur').textContent=fmt(st.dur);
-  $('art').classList.toggle('isvideo',t.kind==='video'); $('art').classList.toggle('tall',!!t.tall);
+  $('art').classList.toggle('isvideo',t.kind==='video'||!!t.embed); $('art').classList.toggle('tall',!!t.tall);
   updateNow(); render();
   if(t.embed==='yt'){ engine='yt'; try{await ytLoad(t);}catch(e){toast('Couldn\'t reach YouTube. Check your internet connection.',true);} return; }
   if(t.embed==='tt'){ engine='tt'; ttLoad(t); return; }
+  if(t.embed==='sp'||t.embed==='sc'||t.embed==='vm'){ engine=t.embed;
+    try{ await ({sp:spLoad,sc:scLoad,vm:vmLoad})[t.embed](t); }catch(e){ toast(`Couldn't reach ${EMBED_NAMES[t.embed]}. Check your internet connection.`,true); }
+    return; }
   engine='media';
   if(!t.url&&t.demo){ $('artist').textContent='Rendering demo…'; t.blob=await renderDemo(t.demo); t.url=URL.createObjectURL(t.blob);
     if(tracks[cur]!==t) return; $('artist').textContent=t.artist; }
@@ -736,6 +855,7 @@ const setVol=v=>{
   vA.volume=vB.volume=v; vol.value=v*100; setFill(vol);
   if(yt&&yt.setVolume){try{yt.setVolume(Math.round(v*100)); v===0?yt.mute():yt.unMute();}catch(e){}}
   if(engine==='tt') ttSend(v===0?'mute':'unMute');
+  if(scW) safe(()=>scW.setVolume(Math.round(v*100))); if(vmP) safe(()=>vmP.setVolume(v));
   try{localStorage.setItem('groove-vol',v)}catch(e){}
 };
 vol.oninput=()=>setVol(vol.value/100);
@@ -743,8 +863,8 @@ const toggleMute=()=>{ if(vA.volume>0){lastVol=vA.volume;setVol(0);} else setVol
 $('muteBtn').onclick=toggleMute;
 try{const v=localStorage.getItem('groove-vol');setVol(v!==null?+v:.8)}catch(e){setVol(.8)}
 function goFull(){
-  const t=tracks[cur]; if(!t||t.kind!=='video') return;
-  const el=engine==='yt'?$('ytHost'):engine==='tt'?ttF:media;
+  const t=tracks[cur]; if(!t||(t.kind!=='video'&&!t.embed)) return;
+  const el=engine==='yt'?$('ytHost'):engine==='tt'?ttF:engine==='sp'?$('spWrap'):engine==='sc'?$('scWrap'):engine==='vm'?$('vmWrap'):media;
   try{const r=(el.requestFullscreen||el.webkitRequestFullscreen||el.webkitEnterFullscreen).call(el); if(r&&r.catch)r.catch(()=>{});}catch(e){}
 }
 $('fsBtn').onclick=goFull;
@@ -778,7 +898,7 @@ function render(){
   if(!shown.length){ul.innerHTML='<li class="empty">'+(tracks.length?'No matches':'Your library is empty. Add files or paste a link.')+'</li>';return;}
   shown.forEach(([t,i])=>{
     const li=document.createElement('li'); li.className='item'+(i===cur?' active':'');
-    const tags=(t.kind==='video'?'<span class="tag">VIDEO</span>':'')+(t.path&&!t.blob?'<span class="tag" title="Saved in your account. Downloads when you play it.">CLOUD</span>':'')+(t.localOnly?'<span class="tag" title="Too big to sync">THIS DEVICE</span>':'')+(t.embed==='yt'?'<span class="tag">YOUTUBE</span>':t.embed==='tt'?'<span class="tag">TIKTOK</span>':t.link?'<span class="tag">ONLINE</span>':'');
+    const tags=(t.kind==='video'?'<span class="tag">VIDEO</span>':'')+(t.path&&!t.blob?'<span class="tag" title="Saved in your account. Downloads when you play it.">CLOUD</span>':'')+(t.localOnly?'<span class="tag" title="Too big to sync">THIS DEVICE</span>':'')+(t.embed?`<span class="tag">${EMBED_NAMES[t.embed].toUpperCase()}</span>`:t.link?'<span class="tag">ONLINE</span>':'')+(t.multi?'<span class="tag">PLAYLIST</span>':'');
     li.innerHTML=`<span class="num">${i===cur?'<span class="bars"><i></i><i></i><i></i></span>':i+1}</span>
       <div style="min-width:0"><div class="t"></div><div class="a">${tags}<span class="an"></span></div></div>
       <span class="dur">${t.duration?fmt(t.duration):''}</span>

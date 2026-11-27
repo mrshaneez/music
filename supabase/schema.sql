@@ -6,7 +6,7 @@ create table if not exists public.tracks (
   title         text not null,
   artist        text,
   kind          text not null check (kind in ('audio','video')),
-  embed         text check (embed in ('yt','tt')),    -- YouTube / TikTok
+  embed         text check (embed in ('yt','tt','sp','sc','vm')),  -- YouTube / TikTok / Spotify / SoundCloud / Vimeo
   vid           text,                                 -- YouTube / TikTok video id
   link          text,                                 -- original link (stream links and embeds)
   storage_path  text,                                 -- file in the 'songs' bucket: <user_id>/<id>.<ext>
@@ -14,6 +14,7 @@ create table if not exists public.tracks (
   size          bigint,
   duration      double precision,
   tall          boolean not null default false,
+  multi         boolean not null default false,       -- album / playlist
   added         bigint not null,                      -- ms timestamp, keeps library order
   studio        jsonb,                                -- beat pattern for songs made in the Studio
   created_at    timestamptz not null default now()
