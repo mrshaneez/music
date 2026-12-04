@@ -239,6 +239,26 @@
   .sheet form.top-own{display:flex;flex-direction:row;gap:6px} .top-own .field{padding:8px 12px;font-size:13px}
   .top-auto{color:var(--text);gap:10px;white-space:normal} .top-auto input{width:18px;height:18px;accent-color:var(--accent)}
   @media (max-width:820px){#topLbl{display:none}}
+  .sheet form.linkrow{flex-direction:row}
+  #acctBtn[hidden]{display:none}
+  @media (max-width:420px){.hbtns{gap:6px} .hbtns .btn{padding:9px 11px} .logo{font-size:20px} .lbl-files{display:none}}
+  .meta-row{display:flex;align-items:center;gap:10px;flex:none}
+  #lyricsWrap{position:relative;flex:none}
+  .lyr-menu{position:absolute;right:0;bottom:calc(100% + 6px);padding:6px;display:flex;flex-direction:column;z-index:5;min-width:190px;border-radius:14px}
+  .lyr-menu[hidden]{display:none}
+  .lyr-menu a{color:var(--text);text-decoration:none;padding:9px 12px;border-radius:9px;font-size:14px}
+  .lyr-menu a:hover{background:var(--panel2);color:var(--accent)}
+  .steps{color:var(--muted);font-size:14px;line-height:1.5;padding-left:20px;display:flex;flex-direction:column;gap:6px}
+  .steps a,.msg a{color:var(--accent)} .steps b{color:var(--text)}
+  .s-modes{flex-wrap:wrap}
+  .s-results{display:flex;flex-direction:column;gap:6px}
+  .s-row{display:grid;grid-template-columns:96px 1fr auto;gap:12px;align-items:center;padding:6px;border-radius:12px;background:var(--panel2)}
+  .s-thumb{position:relative;width:96px;aspect-ratio:16/9;border-radius:8px;overflow:hidden;background:#000}
+  .s-thumb img{width:100%;height:100%;object-fit:cover;display:block}
+  .s-thumb span{position:absolute;right:4px;bottom:4px;background:#000c;color:#fff;font-size:10px;padding:1px 4px;border-radius:4px;font-family:'JetBrains Mono',monospace}
+  .s-row .t{font-size:14px;white-space:normal;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+  .s-acts{display:flex;flex-direction:column;gap:4px}
+  @media (max-width:820px){#searchLbl{display:none} .s-row{grid-template-columns:72px 1fr auto} .s-thumb{width:72px}}
 </style>
 </head>
 <body>
@@ -247,9 +267,10 @@
     <div class="logo"><span></span>Groove</div>
     <div class="hbtns">
       <button class="btn" id="acctBtn" hidden title="Sync across devices"><svg viewBox="0 0 24 24"><path d="M19.35 10.04A7.49 7.49 0 0 0 12 4C9.11 4 6.6 5.64 5.35 8.04A5.994 5.994 0 0 0 0 14c0 3.31 2.69 6 6 6h13c2.76 0 5-2.24 5-5 0-2.64-2.05-4.78-4.65-4.96z"/></svg><span id="acctLbl">Sign in to sync</span></button>
+      <button class="btn" id="searchBtn" title="Search YouTube for songs and music videos"><svg viewBox="0 0 24 24" style="width:16px;height:16px;fill:currentColor;vertical-align:-3px"><path d="M15.5 14h-.79l-.28-.27A6.47 6.47 0 0 0 16 9.5 6.5 6.5 0 1 0 9.5 16c1.61 0 3.09-.59 4.23-1.57l.27.28v.79l5 4.99L20.49 19l-4.99-5zm-6 0C7.01 14 5 11.99 5 9.5S7.01 5 9.5 5 14 7.01 14 9.5 11.99 14 9.5 14z"/></svg> <span id="searchLbl">Search</span></button>
       <button class="btn" id="topBtn" title="Famous English, Hindi and Dhivehi songs"><svg viewBox="0 0 24 24" style="width:16px;height:16px;fill:currentColor;vertical-align:-3px"><path d="M13.5.67s.74 2.65.74 4.8c0 2.06-1.35 3.73-3.41 3.73-2.07 0-3.63-1.67-3.63-3.73l.03-.36C5.21 7.51 4 10.62 4 14c0 4.42 3.58 8 8 8s8-3.58 8-8C20 8.61 17.41 3.8 13.5.67zM11.71 19c-1.78 0-3.22-1.4-3.22-3.14 0-1.62 1.05-2.76 2.81-3.12 1.77-.36 3.6-1.21 4.62-2.58.39 1.29.59 2.65.59 4.04 0 2.65-2.15 4.8-4.8 4.8z"/></svg> <span id="topLbl">Top Hits</span></button>
       <button class="btn" id="studioBtn" title="Make your own beats"><svg viewBox="0 0 24 24" style="width:16px;height:16px;fill:currentColor;vertical-align:-3px"><path d="M3 4h18v16H3zM5 6v12h2.5v-5H6V6zm4 0v7H8.5v5h3v-5H11V6zm4 0v7h-1.5v5h3v-5H16V6zm4 0v7h-1.5v5H19z"/></svg> <span id="studioLbl">Studio</span></button>
-      <button class="btn primary" id="addBtn">+ Add files</button>
+      <button class="btn primary" id="addBtn">+ Add<span class="lbl-files"> files</span></button>
     </div>
     <input type="file" id="file" accept="audio/*,video/*" multiple hidden>
   </header>
@@ -266,7 +287,11 @@
       <div class="emb" id="vmWrap"><div id="vmHost"></div></div>
       <button class="fs" id="fsBtn" title="Fullscreen (F)"><svg viewBox="0 0 24 24"><path d="M7 14H5v5h5v-2H7v-3zm-2-4h2V7h3V5H5v5zm12 7h-3v2h5v-5h-2v3zM14 5v2h3v3h2V5h-5z"/></svg></button>
     </div>
-    <div class="meta"><h2 id="title">Nothing playing</h2><p id="artist">Add songs, paste a YouTube, TikTok or file link, or pick a demo</p></div>
+    <div class="meta-row"><div class="meta" style="min-width:0;flex:1"><h2 id="title">Nothing playing</h2><p id="artist">Add songs, paste a YouTube, TikTok or file link, or pick a demo</p></div>
+      <div id="lyricsWrap"><button class="btn sm" id="lyricsBtn" title="Lyrics">Lyrics</button>
+        <div class="lyr-menu card" id="lyricsMenu" hidden>
+          <a id="lyrG" target="_blank" rel="noopener">Read on Genius</a><a id="lyrM" target="_blank" rel="noopener">Read on Musixmatch</a><a href="#" id="lyrY">Find a lyric video</a>
+        </div></div></div>
     <div class="seek">
       <input type="range" id="seek" min="0" max="1000" value="0">
       <div class="times"><span id="cur">0:00</span><span id="dur">0:00</span></div>
@@ -335,6 +360,31 @@
       <label class="ctl" style="justify-content:space-between">How long? <select id="stLen"><option value="30">30 seconds</option><option value="60" selected>1 minute</option><option value="120">2 minutes</option><option value="180">3 minutes</option></select></label>
       <div class="row"><button class="btn primary" id="stDoSave">Save to library</button></div>
       <p class="msg" id="stSaveMsg"></p>
+    </div>
+  </div>
+</div>
+<div class="modal" id="searchModal" hidden>
+  <div class="card sheet wide" role="dialog" aria-labelledby="sTitle">
+    <button class="x" id="sClose" aria-label="Close">×</button>
+    <h3 id="sTitle">Search YouTube</h3>
+    <div id="sSetup" hidden>
+      <p class="sub">To search, Groove needs a free YouTube API key (one-time, about 5 minutes). It gives about 100 searches a day.</p>
+      <ol class="steps">
+        <li>Open <a href="https://console.cloud.google.com/projectcreate" target="_blank" rel="noopener">Google Cloud</a> and sign in with any Google account. Create a project (any name, like "Groove").</li>
+        <li>Open <a href="https://console.cloud.google.com/apis/library/youtube.googleapis.com" target="_blank" rel="noopener">YouTube Data API v3</a> and press <b>Enable</b>.</li>
+        <li>Go to <a href="https://console.cloud.google.com/apis/credentials" target="_blank" rel="noopener">Credentials</a> → <b>Create credentials</b> → <b>API key</b>, and copy it.</li>
+        <li>Optional but safer: edit the key, choose <b>Websites</b> under restrictions, and add this site's address.</li>
+      </ol>
+      <form id="sKeyForm" class="linkrow"><input class="field" id="sKey" placeholder="Paste your API key" autocomplete="off"><button class="btn primary" type="submit">Save</button></form>
+      <p class="msg" id="sKeyMsg"></p>
+    </div>
+    <div id="sMain" hidden>
+      <form id="sForm" class="linkrow"><input class="field" id="sInput" type="search" placeholder="Song, artist or album…" autocomplete="off"><button class="btn primary" type="submit">Search</button></form>
+      <div class="pages s-modes" id="sModes"></div>
+      <p class="msg" id="sMsg"></p>
+      <div id="sResults" class="s-results"></div>
+      <div class="row"><button class="btn sm" id="sMore" hidden>More results</button></div>
+      <p class="msg">Songs play through YouTube's player and stream (they can't be downloaded). <a href="#" id="sKeyReset">Change API key</a></p>
     </div>
   </div>
 </div>
@@ -955,7 +1005,7 @@ function removeTrack(i,remote=true){
 $('search').oninput=render;
 
 document.addEventListener('keydown',e=>{
-  if(!$('studio').hidden||!$('authModal').hidden||!$('topModal').hidden) return;
+  if(!$('studio').hidden||!$('authModal').hidden||!$('topModal').hidden||!$('searchModal').hidden) return;
   if(e.target.tagName==='INPUT'&&e.target.type!=='range') return;
   const k=e.key.toLowerCase();
   if(e.code==='Space'){e.preventDefault();togglePlay();}
@@ -1383,6 +1433,89 @@ $('topAuto').onchange=e=>{ lsSet('groove-top-auto',e.target.checked); if(e.targe
 $('topAddAll').onclick=async()=>{ let n=0;
   for(const lang of TOP_LANGS) for(const src of topSources(lang)){ const em=sourceEm(src); if(em&&em.embed&&!inLibrary(em)){ await addTop(lang,src,{quiet:true}); n++; } }
   renderTop(); toast(n?`Added ${n} Top Hits playlist${n===1?'':'s'} to your library.`:'All Top Hits are already in your library.',false,3000); };
+
+/* ---------- Search YouTube (official Data API) and play songs or music videos ---------- */
+let ytKey=lsGet('groove-yt-key','');
+let sMode='songs', sNext=null, sQuery='';
+const S_MODES={songs:{n:'Songs',suffix:''},videos:{n:'Music videos',suffix:' official music video'},lyrics:{n:'Lyric videos',suffix:' lyrics'}};
+const decodeHTML=s=>{const t=document.createElement('textarea');t.innerHTML=s||'';return t.value;};
+function isoDur(s){const m=(s||'').match(/P(?:(\d+)D)?T?(?:(\d+)H)?(?:(\d+)M)?(?:(\d+)S)?/);return m?((+m[1]||0)*86400+(+m[2]||0)*3600+(+m[3]||0)*60+(+m[4]||0)):0;}
+function apiError(j,status){
+  const r=j&&j.error&&j.error.errors&&j.error.errors[0]&&j.error.errors[0].reason||'';
+  if(/quota/i.test(r)) return 'You\'ve used today\'s free YouTube searches. They reset at midnight Pacific time (1 pm in the Maldives).';
+  if(/keyInvalid|badRequest/i.test(r)||status===400) return 'That YouTube API key doesn\'t work. Check it was copied completely.';
+  if(/accessNotConfigured|SERVICE_DISABLED/i.test(r)||/has not been used|disabled/i.test(j&&j.error&&j.error.message||'')) return 'Turn on "YouTube Data API v3" for your Google Cloud project, then try again in a minute.';
+  if(/referer|ipRefererBlocked|forbidden/i.test(r)) return 'Your API key is restricted to other websites. Add this site to its allowed websites in Google Cloud.';
+  return 'YouTube search didn\'t work right now. Check your internet connection and try again.';
+}
+function searchUI(){
+  $('sSetup').hidden=!!ytKey; $('sMain').hidden=!ytKey;
+  $('sModes').innerHTML=Object.entries(S_MODES).map(([k,v])=>`<button data-m="${k}" class="${k===sMode?'on':''}">${v.n}</button>`).join('');
+}
+async function ytSearch(more=false){
+  const q=more?sQuery:$('sInput').value.trim(); if(!q) return;
+  if(!more){ sQuery=q; sNext=null; $('sResults').innerHTML=''; }
+  $('sMsg').textContent='Searching…'; $('sMore').hidden=true;
+  const p=new URLSearchParams({part:'snippet',type:'video',videoEmbeddable:'true',maxResults:'20',q:q+S_MODES[sMode].suffix,key:ytKey});
+  if(sMode!=='lyrics') p.set('videoCategoryId','10');      // Music category
+  if(more&&sNext) p.set('pageToken',sNext);
+  try{
+    const r=await fetch('https://www.googleapis.com/youtube/v3/search?'+p); const j=await r.json().catch(()=>null);
+    if(!r.ok||!j||j.error){ $('sMsg').textContent=apiError(j,r.status); return; }
+    sNext=j.nextPageToken||null;
+    const items=(j.items||[]).filter(x=>x.id&&x.id.videoId);
+    let durs={};
+    if(items.length){ try{ const d=await (await fetch('https://www.googleapis.com/youtube/v3/videos?'+new URLSearchParams({part:'contentDetails',id:items.map(x=>x.id.videoId).join(','),key:ytKey}))).json();
+      (d.items||[]).forEach(v=>durs[v.id]=isoDur(v.contentDetails&&v.contentDetails.duration)); }catch(e){} }
+    $('sMsg').textContent=items.length||more?'':'No results. Try different words.';
+    items.forEach(x=>$('sResults').appendChild(resultRow({vid:x.id.videoId,title:decodeHTML(x.snippet.title),artist:decodeHTML(x.snippet.channelTitle),
+      thumb:(x.snippet.thumbnails&&(x.snippet.thumbnails.medium||x.snippet.thumbnails.default)||{}).url,duration:durs[x.id.videoId]||0})));
+    $('sMore').hidden=!sNext;
+  }catch(e){ $('sMsg').textContent='YouTube search didn\'t work right now. Check your internet connection and try again.'; }
+}
+function resultRow(r){
+  const li=document.createElement('div'); li.className='s-row';
+  const inLib=()=>tracks.find(t=>t.embed==='yt'&&t.vid===r.vid);
+  li.innerHTML=`<div class="s-thumb">${r.thumb?`<img alt="" loading="lazy" referrerpolicy="no-referrer">`:''}<span>${r.duration?fmt(r.duration):''}</span></div>
+    <div style="min-width:0"><div class="t"></div><div class="a"></div></div>
+    <div class="s-acts"><button class="btn sm primary s-play" title="Play now">Play</button><button class="btn sm s-add" title="Add to library"></button></div>`;
+  if(r.thumb) li.querySelector('img').src=r.thumb;
+  li.querySelector('.t').textContent=r.title; li.querySelector('.a').textContent=r.artist;
+  const addB=li.querySelector('.s-add'); const sync=()=>{addB.textContent=inLib()?'In library ✓':'+ Add';addB.disabled=!!inLib();}; sync();
+  const add=async play=>{ let t=inLib();
+    if(!t){ t={id:uid(),title:r.title,artist:r.artist,kind:'video',embed:'yt',vid:r.vid,link:'https://www.youtube.com/watch?v='+r.vid,added:Date.now(),duration:r.duration||0};
+      await addTrack(t,false); }
+    sync(); if(play){ $('searchModal').hidden=true; playIndex(tracks.indexOf(t)); } else toast(`Added "${r.title}" to your library.`,false,2500); };
+  li.querySelector('.s-play').onclick=()=>add(true); addB.onclick=()=>add(false);
+  return li;
+}
+$('searchBtn').onclick=()=>{ searchUI(); $('searchModal').hidden=false; setTimeout(()=>(ytKey?$('sInput'):$('sKey')).focus(),50); };
+$('sClose').onclick=()=>{ $('searchModal').hidden=true; };
+$('searchModal').onclick=e=>{ if(e.target===$('searchModal')) $('searchModal').hidden=true; };
+$('sForm').onsubmit=e=>{ e.preventDefault(); ytSearch(false); };
+$('sMore').onclick=()=>ytSearch(true);
+$('sModes').onclick=e=>{ const b=e.target.closest('button'); if(!b) return; sMode=b.dataset.m; searchUI(); if($('sInput').value.trim()) ytSearch(false); };
+$('sKeyForm').onsubmit=async e=>{ e.preventDefault(); const k=$('sKey').value.trim(); if(!k) return;
+  $('sKeyMsg').textContent='Checking your key…'; $('sKeyMsg').className='msg';
+  try{ const r=await fetch('https://www.googleapis.com/youtube/v3/videos?'+new URLSearchParams({part:'id',id:'dQw4w9WgXcQ',key:k})); const j=await r.json().catch(()=>null);
+    if(!r.ok||!j||j.error){ $('sKeyMsg').textContent=apiError(j,r.status); $('sKeyMsg').className='msg bad'; return; }
+    ytKey=k; lsSet('groove-yt-key',k); $('sKey').value=''; $('sKeyMsg').textContent=''; searchUI(); $('sInput').focus(); toast('YouTube search is ready.',false,2500);
+  }catch(x){ $('sKeyMsg').textContent='Couldn\'t reach YouTube. Check your internet connection.'; $('sKeyMsg').className='msg bad'; } };
+$('sKeyReset').onclick=e=>{ e.preventDefault(); ytKey=''; lsSet('groove-yt-key',''); searchUI(); };
+
+/* ---------- Lyrics: open the song's lyrics on licensed lyrics sites ---------- */
+function cleanForLyrics(t){
+  return (t.title+' '+(t.artist&&!/\s[-–]\s/.test(t.title)&&!/^(youtube|spotify|soundcloud|tiktok|vimeo|unknown artist|made in groove studio)/i.test(t.artist)?t.artist.replace(/\s*-\s*topic$/i,'').replace(/VEVO$/i,''):''))
+    .replace(/[\(\[][^\)\]]*(official|video|audio|lyric|lyrics|hd|4k|mv|visuali[sz]er|full song)[^\)\]]*[\)\]]/gi,'')
+    .replace(/\b(official (music )?video|lyrics?|lyrical video|full video|hd|4k)\b/gi,'').replace(/[|•]/g,' ').replace(/\s+/g,' ').trim();
+}
+$('lyricsBtn').onclick=e=>{ e.stopPropagation(); const m=$('lyricsMenu'); const t=tracks[cur];
+  if(!t||t.demo||t.studio){ toast(t&&t.studio?'Songs made in the Studio have no lyrics.':'Play a song first.',false,2500); return; }
+  const q=encodeURIComponent(cleanForLyrics(t));
+  $('lyrG').href='https://genius.com/search?q='+q; $('lyrM').href='https://www.musixmatch.com/search?query='+q;
+  $('lyrY').onclick=ev=>{ ev.preventDefault(); m.hidden=true; $('sInput').value=cleanForLyrics(t); sMode='lyrics'; $('searchBtn').click(); if(ytKey) ytSearch(false); };
+  m.hidden=!m.hidden; };
+document.addEventListener('click',e=>{ if(!e.target.closest('#lyricsWrap')) $('lyricsMenu').hidden=true; });
 
 /* ---------- Cloud sync (Supabase): same library on every device ---------- */
 const SUPABASE_URL = '';   // filled in once the project exists
